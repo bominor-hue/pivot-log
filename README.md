@@ -8,7 +8,7 @@ A web app that installs to a phone's home screen from a link and works with no s
 1. **Turn on**: a pivot dial with one Start button. Defaults to now, one lap and end gun on; direction and percent timer remember the last run. Shows lap time, inches per lap and when it should be back around. Started earlier, a stop spot in degrees, or keep going are under "more".
 2. **Turn off**: the same pivot dial with one Stop button, showing how far the arm has gone, hours and inches so far. "Made it around" is guessed from the lap time and must be answered before it saves. **Log a past run** for missed entries.
 3. **Lap reminder** an hour before and when a pivot should be around (in-app, plus a system notification if allowed). Lap time is learned from "made it around" until the dealer chart value is on the pivot profile.
-4. **Running now** on Today, with long runs flagged "Still running?".
+4. **Today is a job list** (2027 layout): Check first, Turn on, Running, Coming up, Hold, each pivot with its own Turn on or Turn off button. Long runs are flagged "Still running?" under Check first. The office can switch Today to the **Board**: every pivot in one table with soil water, the last 7 days of runs and rain, season water applied, last run and what to do; it opens on the Board on a computer.
 5. **Offline**: everything is saved on the phone (IndexedDB) and sent when there's signal. Entries are never edited; undo adds a correction entry.
 6. **Import**: field list or crop plan (Excel/CSV), boundaries (zipped shapefile, KML, KMZ, GeoJSON), the pivot info sheet ("Fill in" tab, blank template included), weather. Preview counts first; blank cells never erase.
 7. **AgSense weekly CSV** (Pivot Summary for one week). Pivots whose unit always reads dry count their walking hours as wet. A week can't be imported twice.
@@ -17,6 +17,8 @@ A web app that installs to a phone's home screen from a link and works with no s
 10. **Map** of every field and pivot circle on Sentinel-2 imagery, colored by soil water, 7-day rain or crop, filter by farm.
 11. **Reports**: season water by field, weekly applied vs recommended, run records, water use by source, irrigated acres and crops, pivot health. Filter, pick columns, group with subtotals, save. Export Excel (with a Notes sheet), CSV, and PDF by printing.
 12. **Probe readings** (CSV) shown on the field's soil water chart; a gap of more than 15 points from the model is flagged.
+
+**Spanish**: the EN | ES button on Today and on sign-in switches that phone's crew screens to Spanish (`src/i18n.ts`).
 
 **Sign-in**: the office adds people with a 4-digit PIN in Settings (the first person added runs the office). The app then asks "Who's logging?" and every entry carries that name. Works with no signal. Only office and manager roles can import. Email-link sign-in for the office comes with the hosted database.
 
@@ -58,4 +60,4 @@ To connect the hosted database:
 
 ## Not yet
 
-Server side: UGA station ET pull (waiting on UGA's download link; until then the nightly job estimates ETo). Imagery for farms outside the demo image. Everything on the PRD's "Later" list, including texting and Spanish.
+Server side: UGA station ET pull (waiting on UGA's download link; until then the nightly job estimates ETo). Imagery for farms outside the demo image. Everything on the PRD's "Later" list, including texting. Spanish covers the crew screens (Today, Turn on / Turn off, sign-in, tab bar); office screens are English only.

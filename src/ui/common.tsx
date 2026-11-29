@@ -4,6 +4,7 @@ import type { Client, Entry } from '../db'
 import type { Run } from '../domain/runs'
 import { CROP_FILTERS, type CropFilter } from '../domain/crop'
 import { CropGlyph } from './brand'
+import type { Lang } from '../i18n'
 
 export type SettingsTab = 'users' | 'clients' | 'conn' | 'pivots'
 export type Route = { kind: 'field'; id: string } | { kind: 'pivot'; id: string } | { kind: 'import' } | { kind: 'settings'; tab?: SettingsTab } | { kind: 'welcome' }
@@ -19,6 +20,10 @@ export interface Nav {
   canAdmin?: boolean
   clients?: Client[] // the clients this person can pick
   openClients?: () => void
+  lang?: Lang
+  setLang?: (l: Lang) => void
+  todayView?: 'jobs' | 'board'
+  setTodayView?: (v: 'jobs' | 'board') => void
 }
 export const NavCtx = createContext<Nav>(null as any)
 export const useNav = () => useContext(NavCtx)
