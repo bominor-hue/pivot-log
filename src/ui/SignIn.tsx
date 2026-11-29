@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { t } from '../i18n'
+import { LangToggle } from './Today'
 import { useEffect, useState } from 'react'
 import { db, setSetting, uid, type Person } from '../db'
 import { currentSession, syncNow } from '../sync'
@@ -43,12 +45,12 @@ export function ProfileForm({ onSaved }: { onSaved: (p: Person) => void }) {
     onSaved(p)
   }
   return <div className="card" style={{ padding: 14 }}>
-    <label className="fld"><span>Your name</span><input value={name} onChange={(e) => { setName(e.target.value); setErr('') }} placeholder="First and last name" autoComplete="name" /></label>
-    <label className="fld"><span>Pick a 4-digit PIN. The last four of your phone number is easy to remember.</span>
+    <label className="fld"><span>{t('Your name')}</span><input value={name} onChange={(e) => { setName(e.target.value); setErr('') }} placeholder={t('First and last name')} autoComplete="name" /></label>
+    <label className="fld"><span>{t('Pick a 4-digit PIN. The last four of your phone number is easy to remember.')}</span>
       <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder="••••" autoComplete="off" style={{ letterSpacing: 6 }} /></label>
     {err && <p className="note warn">{err}</p>}
-    <button className="cta" disabled={busy || name.trim().length < 2 || !/^\d{4}$/.test(pin)} onClick={save}>{busy ? 'Saving…' : 'Save and start'}</button>
-    <p className="note">This phone remembers you. Next time the app opens straight to your screens.</p>
+    <button className="cta" disabled={busy || name.trim().length < 2 || !/^\d{4}$/.test(pin)} onClick={save}>{busy ? t('Saving…') : t('Save and start')}</button>
+    <p className="note">{t('This phone remembers you. Next time the app opens straight to your screens.')}</p>
   </div>
 }
 
@@ -62,29 +64,30 @@ export function SignIn({ onIn }: { onIn: (p: Person) => void }) {
   useEffect(() => { currentSession().then((s) => setEmail(s?.user.email?.toLowerCase() ?? null)) }, [])
   const shown = people.filter((p) => p.pinHash || (email && p.email?.toLowerCase() === email))
   async function go(p: Person, value: string) {
-    if (p.pinHash && (await hashPin(p.name, value)) !== p.pinHash) { setErr('That PIN is not right. Ask the office if you forgot it.'); setPin(''); return }
+    if (p.pinHash && (await hashPin(p.name, value)) !== p.pinHash) { setErr(t('That PIN is not right. Ask the office if you forgot it.')); setPin(''); return }
     await setSetting('me', p.name); await setSetting('meId', p.id)
     onIn(p)
   }
   return (
     <div className="page">
-      <div className="wel" style={{ paddingTop: 24 }}><div className="mark"><Logo animate size={84} /></div><h1>Who's logging?</h1><p>Pick your name, then enter your PIN.</p></div>
+      <div className="today-tools" style={{ marginTop: 8 }}><LangToggle /></div>
+      <div className="wel" style={{ paddingTop: 24 }}><div className="mark"><Logo animate size={84} /></div><h1>{t("Who's logging?")}</h1><p>{t('Pick your name, then enter your PIN.')}</p></div>
       {isNew ? <>
         <ProfileForm onSaved={onIn} />
-        <button className="cta sec2" onClick={() => setIsNew(false)}>Back to the list</button>
+        <button className="cta sec2" onClick={() => setIsNew(false)}>{t('Back to the list')}</button>
       </> : !who ? <><div className="card">{shown.map((p, i) => (
         <button key={p.id} className="row stag" style={{ '--i': Math.min(i, 12) } as any} onClick={() => (p.pinHash ? setWho(p) : go(p, ''))}>
           <Avatar name={p.name} /><span className="t"><b>{p.name}</b><span>{ROLE_LABEL[p.role] ?? p.role}</span></span>
         </button>))}
-        {!shown.length && <div className="row"><span className="t"><b>No one set up on this phone yet</b><span>Tap "I'm new here" to make your profile.</span></span></div>}
+        {!shown.length && <div className="row"><span className="t"><b>{t('No one set up on this phone yet')}</b><span>{t('Tap "I\'m new here" to make your profile.')}</span></span></div>}
       </div>
-        <button className="cta ghost" onClick={() => setIsNew(true)}>I'm new here</button></>
+        <button className="cta ghost" onClick={() => setIsNew(true)}>{t("I'm new here")}</button></>
         : <div className="card form" style={{ padding: 14, textAlign: 'center' }}>
           <Avatar name={who.name} /><b style={{ display: 'block', fontSize: 20, marginTop: 6 }}>{who.name}</b>
           <input id="pin" autoFocus type="password" inputMode="numeric" maxLength={6} value={pin} placeholder="PIN" aria-label="PIN" style={{ display: 'block', width: '100%', maxWidth: '100%', textAlign: 'center', fontSize: 28, letterSpacing: 8, marginTop: 12 }}
             onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setPin(v); setErr(''); if (v.length === 4) go(who, v) }} />
           {err && <p className="note warn">{err}</p>}
-          <button className="cta sec2" onClick={() => { setWho(null); setPin(''); setErr('') }}>Not me</button>
+          <button className="cta sec2" onClick={() => { setWho(null); setPin(''); setErr('') }}>{t('Not me')}</button>
         </div>}
     </div>
   )

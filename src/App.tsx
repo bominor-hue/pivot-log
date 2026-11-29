@@ -9,7 +9,9 @@ import { Welcome } from './ui/Welcome'
 import { LapRing } from './ui/brand'
 import { CROP_FILTERS, filterState, type CropFilter } from './domain/crop'
 import { Reports } from './ui/Reports'
-import { FieldDetail, Fields, Log, MapView, PivotDetail, Today } from './ui/screens'
+import { FieldDetail, Fields, Log, MapView, PivotDetail } from './ui/screens'
+import { Today } from './ui/Today'
+import { setLang as setLangNow, t, type Lang } from './i18n'
 import { TurnSheet } from './ui/TurnSheet'
 import { SignIn } from './ui/SignIn'
 import { ClientPicker, ClientSheet } from './ui/Clients'
@@ -39,6 +41,14 @@ export function App() {
   useEffect(() => { getSetting<CropFilter>('cropFilter', 'All').then((c) => setCropState(CROP_FILTERS.includes(c) ? c : 'All')) }, [])
   const setCrop = useCallback((c: CropFilter) => { setCropState(c); setSetting('cropFilter', c) }, [])
   useEffect(() => { if (banner) { const t = setTimeout(() => setBanner(null), 8000); return () => clearTimeout(t) } }, [banner])
+  // Language is per phone (crew screens in English or Spanish). Set before render so t() reads it.
+  const lang = useLiveQuery(() => getSetting<Lang>('lang', 'en'), [], 'en' as Lang)
+  setLangNow(lang)
+  const setLang = useCallback((l: Lang) => { setSetting('lang', l) }, [])
+  // The office opens on the Board on a wide screen, the job list on a phone, until they pick one.
+  const savedView = useLiveQuery(() => getSetting<'jobs' | 'board' | null>('todayView', null), [], null)
+  const todayView = savedView ?? (typeof window !== 'undefined' && window.innerWidth >= 900 ? 'board' : 'jobs')
+  const setTodayView = useCallback((v: 'jobs' | 'board') => { setSetting('todayView', v) }, [])
   const [me, setMe] = useState('')
   const [role, setRole] = useState<string | null>(null)
   const people = useLiveQuery(() => db.people.toArray(), [])
@@ -89,14 +99,14 @@ export function App() {
   const signedIn = !people.length || people.some((p) => p.id === meId?.value)
   // With no people set up yet (first setup, or the demo) everyone can do everything.
   const canAdmin = !people.length || role === 'office' || role === 'manager'
-  if (!signedIn) return <NavCtx.Provider value={{ push: () => {}, back: () => {}, turn: () => {}, toast: setMsg, state, me }}><SignIn onIn={(p) => { setMe(p.name); setRole(p.role) }} /></NavCtx.Provider>
+  if (!signedIn) return <NavCtx.Provider value={{ push: () => {}, back: () => {}, turn: () => {}, toast: setMsg, state, me, lang, setLang }}><SignIn key={lang} onIn={(p) => { setMe(p.name); setRole(p.role) }} /></NavCtx.Provider>
   const top = stack.at(-1)
   // Viewers only look; the database refuses their entries too (supabase/migrations/0003_viewers.sql).
-  const doTurn = (pivotId: string, mode: 'on' | 'off' | 'run') => role === 'viewer' ? setMsg('Viewers can look but not turn pivots on or off.') : setTurn({ pivotId, mode })
+  const doTurn = (pivotId: string, mode: 'on' | 'off' | 'run') => role === 'viewer' ? setMsg(t('Viewers can look but not turn pivots on or off.')) : setTurn({ pivotId, mode })
   // Clients: someone who can see more than one picks one first; with only one it is picked for them.
   const mine = allowedClients(clients ?? [], people.find((p) => p.id === meId?.value))
   const needClient = mine.length > 1 && !mine.some((c) => c.id === picked)
-  const full = { push, back, turn: doTurn, toast: setMsg, state, me, crop, setCrop, canAdmin, clients: mine, openClients: () => setClientSheet(true) }
+  const full = { push, back, turn: doTurn, toast: setMsg, state, me, crop, setCrop, canAdmin, clients: mine, openClients: () => setClientSheet(true), lang, setLang, todayView, setTodayView }
   // The crop filter narrows the main tabs; a pivot, field or settings page always shows the whole farm.
   const nav = top ? full : { ...full, state: filterState(state, crop) }
   const title = top?.kind === 'field' ? 'Field' : top?.kind === 'pivot' ? 'Pivot' : top?.kind === 'import' ? 'Import' : top?.kind === 'settings' ? 'Settings' : top?.kind === 'welcome' ? 'Setup' : ''
@@ -121,9 +131,9 @@ export function App() {
         {tab === 'reports' && <Reports />}
       </>}
       {!welcome && !(needClient && !top) && <nav className="tabbar"><div className="in">
-        {(Object.keys(LABELS) as Tab[]).map((t) => (
-          <button key={t} className={tab === t && !top ? 'on' : ''} aria-current={tab === t && !top ? 'page' : undefined} onClick={() => { setTab(t); setStack([]) }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>{LABELS[t]}
+        {(Object.keys(LABELS) as Tab[]).map((tb) => (
+          <button key={tb} className={tab === tb && !top ? 'on' : ''} aria-current={tab === tb && !top ? 'page' : undefined} onClick={() => { setTab(tb); setStack([]) }}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[tb]}</svg>{t(LABELS[tb])}
           </button>))}
       </div></nav>}
       {clientSheet && <ClientSheet onClose={() => setClientSheet(false)} />}

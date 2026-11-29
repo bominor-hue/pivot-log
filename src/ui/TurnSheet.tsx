@@ -3,6 +3,7 @@ import { db, uid, type Entry, type PlannedStop } from '../db'
 import { flow, hoursPerPass, inchesFrom } from '../domain/pivot'
 import { stopHours } from '../domain/runs'
 import { Seg, Sheet, fmtHours, fmtWhen, hoursSince, useNav } from './common'
+import { locale, t } from '../i18n'
 
 const localInput = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
@@ -62,11 +63,11 @@ export function TurnSheet({ pivotId, mode, onClose }: { pivotId: string; mode: '
     })
     if (mode === 'off' || mode === 'run') base.madeItAround = mode === 'off' ? pick : around
     if (mode === 'run') { base.startAt = new Date(startAt).toISOString(); base.stopAt = new Date(at).toISOString(); base.happenedAt = base.stopAt; base.how = 'office' }
-    if (mode === 'run' && Date.parse(base.stopAt!) <= Date.parse(base.startAt!)) { setSaving(false); toast('Stop must be after start'); return }
+    if (mode === 'run' && Date.parse(base.stopAt!) <= Date.parse(base.startAt!)) { setSaving(false); toast(t('Stop must be after start')); return }
     await db.entries.add(base)
     // Ask once for notifications so the lap reminder can reach the lock screen while the app is open.
     if (mode === 'on' && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
-    toast(mode === 'on' ? `${pv.pivot.name} on` : mode === 'off' ? `${pv.pivot.name} off` : 'Run saved')
+    toast(mode === 'on' ? t('{p} on', { p: pv.pivot.name }) : mode === 'off' ? t('{p} off', { p: pv.pivot.name }) : t('Run saved'))
     if (mode !== 'run') await new Promise((r) => setTimeout(r, Math.max(0, 1300 - (Date.now() - startedTap))))
     onClose()
   }
@@ -77,40 +78,40 @@ export function TurnSheet({ pivotId, mode, onClose }: { pivotId: string; mode: '
       <Sheet onClose={onClose}>
         <div className="ton-head">
           <h2>{pv.pivot.name}</h2>
-          <p className="sub">{pv.fields.map((x) => x.name).join(', ') || 'No fields linked'}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
+          <p className="sub">{pv.fields.map((x) => x.name).join(', ') || t('No fields linked')}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
         </div>
 
         <PivotDial direction={direction} startDeg={startDeg === '' ? null : Number(startDeg)} stopDeg={stop === 'position' && stopDeg !== '' ? Number(stopDeg) : null}
           stop={stop} starting={starting} disabled={saving} onStart={save} onFlip={() => setDirection(direction === 'forward' ? 'reverse' : 'forward')} />
 
         <div className="ton-dir" role="group" aria-label="Direction">
-          <button type="button" className={direction === 'reverse' ? 'on' : ''} onClick={() => setDirection('reverse')}><span aria-hidden>↺</span> Reverse</button>
-          <button type="button" className={direction === 'forward' ? 'on' : ''} onClick={() => setDirection('forward')}>Forward <span aria-hidden>↻</span></button>
+          <button type="button" className={direction === 'reverse' ? 'on' : ''} onClick={() => setDirection('reverse')}><span aria-hidden>↺</span> {t('Reverse')}</button>
+          <button type="button" className={direction === 'forward' ? 'on' : ''} onClick={() => setDirection('forward')}>{t('Forward')} <span aria-hidden>↻</span></button>
         </div>
 
         <div className="ton-pct">
           <button type="button" aria-label="Lower percent timer" onClick={() => setPct(Math.max(5, pct - 5))}>−</button>
-          <div><b>{pct}<small>%</small></b><span>Percent timer</span></div>
+          <div><b>{pct}<small>%</small></b><span>{t('Percent timer')}</span></div>
           <button type="button" aria-label="Raise percent timer" onClick={() => setPct(Math.min(100, pct + 5))}>+</button>
         </div>
 
         <div className="ton-sum">
-          <div><b>{stop === 'lap' ? 'One lap' : stop === 'keep' ? 'Keep going' : stopDeg !== '' ? `Stop at ${stopDeg}°` : 'Stop at a spot'}</b><span>{pass ? `about ${fmtHours(stop === 'lap' || !toStop ? pass : toStop)}` : 'lap time not known yet'}</span></div>
-          <div><b>{perPass !== null ? `${perPass.toFixed(2)} in` : '–'}</b><span>per lap</span></div>
-          <div><b>{back && stop !== 'keep' ? fmtClockDay(back) : '–'}</b><span>{stop === 'keep' ? 'no stop set' : 'back around'}</span></div>
+          <div><b>{t(stop === 'lap' ? 'One lap' : stop === 'keep' ? 'Keep going' : stopDeg !== '' ? `Stop at ${stopDeg}°` : 'Stop at a spot')}</b><span>{t(pass ? `about ${fmtHours(stop === 'lap' || !toStop ? pass : toStop)}` : 'lap time not known yet')}</span></div>
+          <div><b>{perPass !== null ? `${perPass.toFixed(2)} in` : '–'}</b><span>{t('per lap')}</span></div>
+          <div><b>{back && stop !== 'keep' ? fmtClockDay(back) : '–'}</b><span>{t(stop === 'keep' ? 'no stop set' : 'back around')}</span></div>
         </div>
-        <p className="note ton-note">Starting {when === 'now' ? 'now' : fmtWhen(new Date(at).toISOString())} · end gun on{pv.lapHours100 && !pv.pivot.profile.hoursPerRev100 ? ' · lap time learned from past laps' : ''}{!f ? ' · no flow rate yet, so inches are unknown' : ''}</p>
+        <p className="note ton-note">{t('Starting {w}', { w: when === 'now' ? t('now') : fmtWhen(new Date(at).toISOString()) })} · {t('end gun on')}{pv.lapHours100 && !pv.pivot.profile.hoursPerRev100 ? ` · ${t('lap time learned from past laps')}` : ''}{!f ? ` · ${t('no flow rate yet, so inches are unknown')}` : ''}</p>
 
-        {!more ? <button type="button" className="ton-more" onClick={() => setMore(true)}>Started earlier, other stop point, or a note</button> : (
+        {!more ? <button type="button" className="ton-more" onClick={() => setMore(true)}>{t('Started earlier, other stop point, or a note')}</button> : (
           <div className="card form">
-            <div className="row"><label>When</label><Seg value={when} options={[['now', 'Now'], ['earlier', 'Earlier']]} onChange={setWhen} /></div>
-            {when === 'earlier' && <div className="row"><label>Started at</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>}
-            <div className="row"><label>Stop</label><Seg value={stop} options={[['lap', 'One lap'], ['position', 'At a spot'], ['keep', 'Keep going']]} onChange={setStop} /></div>
+            <div className="row"><label>{t('When')}</label><Seg value={when} options={[['now', t('Now')], ['earlier', t('Earlier')]]} onChange={setWhen} /></div>
+            {when === 'earlier' && <div className="row"><label>{t('Started at')}</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>}
+            <div className="row"><label>{t('Stop')}</label><Seg value={stop} options={[['lap', t('One lap')], ['position', t('At a spot')], ['keep', t('Keep going')]]} onChange={setStop} /></div>
             {stop === 'position' && <>
-              <div className="row"><label>Starting at (°)</label><input type="number" inputMode="numeric" min={0} max={359} value={startDeg} onChange={(e) => setStartDeg(e.target.value)} style={{ width: 80 }} /></div>
-              <div className="row"><label>Stop at (°)</label><input type="number" inputMode="numeric" min={0} max={359} value={stopDeg} onChange={(e) => setStopDeg(e.target.value)} style={{ width: 80 }} /></div>
+              <div className="row"><label>{t('Starting at (°)')}</label><input type="number" inputMode="numeric" min={0} max={359} value={startDeg} onChange={(e) => setStartDeg(e.target.value)} style={{ width: 80 }} /></div>
+              <div className="row"><label>{t('Stop at (°)')}</label><input type="number" inputMode="numeric" min={0} max={359} value={stopDeg} onChange={(e) => setStopDeg(e.target.value)} style={{ width: 80 }} /></div>
             </>}
-            <div className="row"><label>Note</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></div>
+            <div className="row"><label>{t('Note')}</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional')} /></div>
           </div>
         )}
       </Sheet>
@@ -126,30 +127,30 @@ export function TurnSheet({ pivotId, mode, onClose }: { pivotId: string; mode: '
       <Sheet onClose={onClose}>
         <div className="ton-head">
           <h2>{pv.pivot.name}</h2>
-          <p className="sub">{pv.fields.map((x) => x.name).join(', ') || 'No fields linked'}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
+          <p className="sub">{pv.fields.map((x) => x.name).join(', ') || t('No fields linked')}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
         </div>
 
         <PivotDial variant="off" direction={rDir} startDeg={onEntry?.startDeg ?? null} stopDeg={onEntry?.stopDeg ?? null} stop={(running?.plannedStop as PlannedStop) ?? 'lap'}
           doneDeg={doneDeg} starting={starting} disabled={saving} onStart={save} />
 
-        <p className={`ton-ask ${askAround ? 'show' : ''}`}>Did it make it around?</p>
+        <p className={`ton-ask ${askAround ? 'show' : ''}`}>{t('Did it make it around?')}</p>
         <div className={`ton-dir ton-around ${askAround ? 'ask' : ''}`} role="group" aria-label="Did it make it around">
-          <button type="button" className={pick === true ? 'on' : ''} onClick={() => pickAround(true)}>Made it around</button>
-          <button type="button" className={pick === false ? 'on' : ''} onClick={() => pickAround(false)}>Stopped part way</button>
+          <button type="button" className={pick === true ? 'on' : ''} onClick={() => pickAround(true)}>{t('Made it around')}</button>
+          <button type="button" className={pick === false ? 'on' : ''} onClick={() => pickAround(false)}>{t('Stopped part way')}</button>
         </div>
 
         {running ? <div className="ton-sum">
-          <div><b>{fmtClockDay(running.start!)}</b><span>on since</span></div>
+          <div><b>{fmtClockDay(running.start!)}</b><span>{t('on since')}</span></div>
           <div><b>{ranH !== null ? fmtHours(ranH) : '–'}</b><span>{rPass ? `of a ${fmtHours(rPass)} lap` : 'running'}</span></div>
-          <div><b>{f && pv.acres && ranH !== null ? `${inchesFrom(f.gpm, ranH, pv.acres).toFixed(2)} in` : '–'}</b><span>put on</span></div>
-        </div> : <div className="calc warn">No ON logged for this pivot. The OFF will be saved and listed as a gap to fill.</div>}
-        <p className="note ton-note">Stopping {when === 'now' ? 'now' : fmtWhen(new Date(at).toISOString())}{running ? ` · ${running.direction ?? ''} at ${running.percentTimer ?? '?'}%` : ''}{guess !== null && around === null ? ' · "made it around" guessed from lap time, tap to change' : ''}</p>
+          <div><b>{f && pv.acres && ranH !== null ? `${inchesFrom(f.gpm, ranH, pv.acres).toFixed(2)} in` : '–'}</b><span>{t('put on')}</span></div>
+        </div> : <div className="calc warn">{t('No ON logged for this pivot. The OFF will be saved and listed as a gap to fill.')}</div>}
+        <p className="note ton-note">{t('Stopping {w}', { w: when === 'now' ? t('now') : fmtWhen(new Date(at).toISOString()) })}{running ? ` · ${running.direction ?? ''} at ${running.percentTimer ?? '?'}%` : ''}{guess !== null && around === null ? ` · ${t('"made it around" guessed from lap time, tap to change')}` : ''}</p>
 
-        {!more ? <button type="button" className="ton-more" onClick={() => setMore(true)}>Stopped earlier, or add a note</button> : (
+        {!more ? <button type="button" className="ton-more" onClick={() => setMore(true)}>{t('Stopped earlier, or add a note')}</button> : (
           <div className="card form">
-            <div className="row"><label>When</label><Seg value={when} options={[['now', 'Now'], ['earlier', 'Earlier']]} onChange={setWhen} /></div>
-            {when === 'earlier' && <div className="row"><label>Stopped at</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>}
-            <div className="row"><label>Note</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></div>
+            <div className="row"><label>{t('When')}</label><Seg value={when} options={[['now', t('Now')], ['earlier', t('Earlier')]]} onChange={setWhen} /></div>
+            {when === 'earlier' && <div className="row"><label>{t('Stopped at')}</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>}
+            <div className="row"><label>{t('Note')}</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional')} /></div>
           </div>
         )}
       </Sheet>
@@ -159,27 +160,27 @@ export function TurnSheet({ pivotId, mode, onClose }: { pivotId: string; mode: '
   return (
     <Sheet onClose={onClose}>
       <h2>Log a past run · {pv.pivot.name}</h2>
-      <p className="sub">{pv.fields.map((x) => x.name).join(', ') || 'No fields linked'}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
+      <p className="sub">{pv.fields.map((x) => x.name).join(', ') || t('No fields linked')}{pv.acres ? ` · ${pv.acres.toFixed(0)} ac` : ''}</p>
 
       <div className="card form">
-        <div className="row"><label>Started</label><input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} /></div>
-        <div className="row"><label>Stopped</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>
-        <div className="row"><label>Direction</label><Seg value={direction} options={[['forward', 'Forward'], ['reverse', 'Reverse']]} onChange={setDirection} /></div>
-        <div className="row"><label>Percent timer</label><input type="number" inputMode="numeric" min={1} max={100} value={pct} onChange={(e) => setPct(Number(e.target.value))} style={{ width: 80 }} /></div>
-        <div className="row"><label>Made it around?</label><Seg value={around === null ? '' : around ? 'y' : 'n'} options={[['y', 'Made it around'], ['n', 'Stopped part way']]} onChange={(v) => setAround(v === 'y')} /></div>
-        <div className="row"><label>Note</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" /></div>
+        <div className="row"><label>{t('Started')}</label><input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} /></div>
+        <div className="row"><label>{t('Stopped')}</label><input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>
+        <div className="row"><label>{t('Direction')}</label><Seg value={direction} options={[['forward', t('Forward')], ['reverse', t('Reverse')]]} onChange={setDirection} /></div>
+        <div className="row"><label>{t('Percent timer')}</label><input type="number" inputMode="numeric" min={1} max={100} value={pct} onChange={(e) => setPct(Number(e.target.value))} style={{ width: 80 }} /></div>
+        <div className="row"><label>{t('Made it around?')}</label><Seg value={around === null ? '' : around ? 'y' : 'n'} options={[['y', t('Made it around')], ['n', t('Stopped part way')]]} onChange={(v) => setAround(v === 'y')} /></div>
+        <div className="row"><label>{t('Note')}</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('Optional')} /></div>
       </div>
 
-      <button className="cta" disabled={saving} onClick={save}>Save run</button>
-      <button className="cta sec2" onClick={onClose}>Cancel</button>
+      <button className="cta" disabled={saving} onClick={save}>{t('Save run')}</button>
+      <button className="cta sec2" onClick={onClose}>{t('Cancel')}</button>
     </Sheet>
   )
 }
 
 const fmtClockDay = (iso: string) => {
   const d = new Date(iso)
-  const day = d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short' })
-  return `${day} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+  const day = d.toDateString() === new Date().toDateString() ? t('Today') : d.toLocaleDateString(locale(), { weekday: 'short' })
+  return `${day} ${d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}`
 }
 
 /** The pivot seen from above: arm, towers, end gun and the path it will water. The hub is the start button. */
@@ -229,9 +230,9 @@ function PivotDial({ direction, startDeg, stopDeg, stop, starting, disabled, onS
           <text x={ax} y={ay + 6} textAnchor="middle" fontSize="18" fill="var(--water)">{direction === 'forward' ? '↻' : '↺'}</text>
         </g>}
       </svg>
-      <button type="button" className="ton-hub" disabled={disabled} onClick={onStart} aria-label={variant === 'off' ? 'Stop the pivot now' : 'Start the pivot now'}>
+      <button type="button" className="ton-hub" disabled={disabled} onClick={onStart} aria-label={t(variant === 'off' ? 'Stop the pivot now' : 'Start the pivot now')}>
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden><path d="M12 3v8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /><path d="M7.05 6.05a7 7 0 1 0 9.9 0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
-        <span>{variant === 'off' ? (starting ? 'Stopped' : 'Stop') : starting ? 'Running' : 'Start'}</span>
+        <span>{t(variant === 'off' ? (starting ? 'Stopped' : 'Stop') : starting ? 'Running' : 'Start')}</span>
       </button>
     </div>
   )
